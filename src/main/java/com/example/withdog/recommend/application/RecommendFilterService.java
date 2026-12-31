@@ -37,11 +37,16 @@ public class RecommendFilterService {
                 +notice, r.route())).toList();
     }
 
-    private boolean isSuitable(FeatureVector fv, RecommendResult rr){
+    //소형견·노령견이거나 주의가 필요한 지병이 있어, 짧고 계단 없는 코스가 맞는 강아지인지
+    public boolean requiresGentleCourse(FeatureVector fv){
         boolean isSmallOrOld = (fv.weight() != null && fv.weight() <= SMALL_DOG_WEIGHT_LIMIT)
         || fv.age() >= OLD_DOG_AGE;
 
-        if((isSmallOrOld || hasCautionCondition(fv)) && rr.distanceKm() > MAX_DISTANCE_SMALL_DOG){
+        return isSmallOrOld || hasCautionCondition(fv);
+    }
+
+    private boolean isSuitable(FeatureVector fv, RecommendResult rr){
+        if(requiresGentleCourse(fv) && rr.distanceKm() > MAX_DISTANCE_SMALL_DOG){
             return false;
         }
         return true;
