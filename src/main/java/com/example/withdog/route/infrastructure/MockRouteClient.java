@@ -10,8 +10,9 @@ import java.util.List;
 @Profile("local")
 public class MockRouteClient implements RouteClient {
 
+    //경유지를 직선으로 이은 경로를 그대로 돌려준다
     @Override
-    public List<RouteStep> getWalkingRoute(List<RouteStep> waypoints) {
+    public List<RouteStep> getWalkingRoute(List<RouteStep> waypoints, boolean avoidStairs) {
         return waypoints;
     }
 }
