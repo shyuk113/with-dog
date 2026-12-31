@@ -51,6 +51,10 @@ file:
 subscription:
   free-monthly-scan-limit: 5
 
+# 스토어 알림 웹훅 URL의 비밀 토큰 (테스트 전용 값)
+iap:
+  webhook-secret: test-webhook-secret
+
 # 게시글 이벤트 전달 방식: direct(프로세스 내 즉시 반영) | kafka
 feed:
   event:

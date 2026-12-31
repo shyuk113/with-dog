@@ -67,7 +67,12 @@ public enum ErrorCode {
     FOOD_OCR_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "사료/간식 상품 인식에 실패했습니다."),
 
     //── Subscription ──────────────────────────────────────────
-    AI_SCAN_LIMIT_EXCEEDED(HttpStatus.PAYMENT_REQUIRED, "이번 달 무료 AI 스캔 횟수를 모두 사용했습니다. 구독 후 이용해주세요.");
+    AI_SCAN_LIMIT_EXCEEDED(HttpStatus.PAYMENT_REQUIRED, "이번 달 무료 AI 스캔 횟수를 모두 사용했습니다. 구독 후 이용해주세요."),
+    PURCHASE_VERIFICATION_FAILED(HttpStatus.BAD_REQUEST, "유효하지 않은 구매 정보입니다."),
+    PURCHASE_NOT_ACTIVE(HttpStatus.BAD_REQUEST, "만료되었거나 결제가 완료되지 않은 구독입니다."),
+    PURCHASE_ALREADY_USED(HttpStatus.CONFLICT, "다른 계정에서 이미 사용된 구매 정보입니다."),
+    STORE_SERVER_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "스토어 결제 확인에 실패했습니다. 잠시 후 다시 시도해주세요."),
+    WEBHOOK_FORBIDDEN(HttpStatus.FORBIDDEN, "허용되지 않은 요청입니다.");
 
     private final HttpStatus status;
     private final String message;
