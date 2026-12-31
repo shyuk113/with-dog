@@ -62,6 +62,10 @@ jwt:
 file:
   upload-dir: ${FILE_UPLOAD_DIR:/app/uploads}
 
+# 무료 유저가 한 달에 쓸 수 있는 AI 스캔(OCR) 횟수
+subscription:
+  free-monthly-scan-limit: ${FREE_MONTHLY_SCAN_LIMIT:5}
+
 # 게시글 이벤트 전달 방식: direct(프로세스 내 즉시 반영) | kafka
 feed:
   event:

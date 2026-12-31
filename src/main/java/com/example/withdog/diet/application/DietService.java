@@ -13,6 +13,7 @@ import com.example.withdog.dog.domain.DogRepository;
 import com.example.withdog.global.exception.BusinessException;
 import com.example.withdog.global.exception.ErrorCode;
 import com.example.withdog.global.infrastructure.storage.ImageStorageService;
+import com.example.withdog.subscription.application.SubscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class DietService {
     private final FoodLogRepository foodLogRepository;
     private final FoodOcrClient foodOcrClient;
     private final ImageStorageService imageStorageService;
+    private final SubscriptionService subscriptionService;
 
     //강아지 상태(체중/품종/지병) 기반 하루 권장 급여 칼로리 계산
     @Transactional(readOnly = true)
@@ -89,6 +91,9 @@ public class DietService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.INVALID_IMAGE);
         }
+
+        //외부 AI 호출 전에 무료 횟수/구독 여부 확인 (한도 초과 시 이미지 저장·OCR 호출 없이 거절)
+        subscriptionService.consumeAiScan(userId);
 
         String imageUrl = imageStorageService.store(image, IMAGE_SUB_DIRECTORY);
         FoodOcrResult ocrResult = foodOcrClient.extractFoodInfo(imageBytes, image.getOriginalFilename());

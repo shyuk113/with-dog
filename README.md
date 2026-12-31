@@ -24,6 +24,7 @@
 ### 💊 건강 관리
 - 약 봉투 사진 → OCR로 약 이름·용량·병원 추출 후 저장 (다른 병원 방문 시 공유용)
 - 사료/간식 사진 → OCR로 제품명·칼로리 추출
+- OCR 스캔은 월 무료 횟수(기본 5회)까지 제공, 이후에는 구독 유저만 사용 가능 (한도 초과 시 `402 AI_SCAN_LIMIT_EXCEEDED`)
 - 체중 기반 하루 권장 칼로리(RER `70 × 체중^0.75`) 계산, 오늘 급여 기록과 배급량 조절 추천
 - 강아지 지병 관리
 
@@ -78,6 +79,7 @@ src/main/java/com/example/withdog/
 ├── weather/         # 기상청 날씨
 ├── medication/      # 약 봉투 OCR
 ├── diet/            # 사료/간식 OCR, 급여량
+├── subscription/    # 구독, 월별 AI 스캔(OCR) 무료 횟수
 ├── post/            # 게시글, 좋아요
 ├── comment/         # 댓글, 대댓글
 ├── notification/    # 알림
@@ -222,6 +224,7 @@ cd frontend && npm install && npm run dev
 | `TMAP_APP_KEY` | Tmap API 키 | |
 | `KAKAO_REST_API_KEY` | 카카오 REST API 키 (좌표 → 행정구역) | |
 | `FILE_UPLOAD_DIR` | 업로드 파일 저장 경로 (기본 `/app/uploads`) | |
+| `FREE_MONTHLY_SCAN_LIMIT` | 무료 유저의 월 AI 스캔(OCR) 횟수 (기본 `5`) | |
 
 <br>
 
@@ -263,6 +266,8 @@ cd frontend && npm install && npm run dev
 | | GET | `/api/dogs/{dogId}/diet/foods` | 사료/간식 목록 |
 | | POST | `/api/dogs/{dogId}/diet/logs` | 급여 기록 |
 | | GET | `/api/dogs/{dogId}/diet/summary/today` | 오늘 급여 요약 + 조절 추천 |
+| Subscription | GET | `/api/subscription` | 내 구독 상태 + 이번 달 AI 스캔 잔여 횟수 |
+| | POST | `/api/admin/users/{userId}/subscription` | 구독 기간 부여/연장 (관리자 전용) |
 | Post | POST | `/api/posts` | 게시글 작성 (산책 코스 첨부 선택) |
 | | GET | `/api/posts`, `/api/posts/{id}` | 검색 / 상세 |
 | | PUT, DELETE | `/api/posts/{id}` | 수정 / 삭제 |

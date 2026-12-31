@@ -10,6 +10,7 @@ import com.example.withdog.medication.domain.MedicationRepository;
 import com.example.withdog.medication.infrastructure.ocr.OcrClient;
 import com.example.withdog.medication.infrastructure.ocr.OcrResult;
 import com.example.withdog.global.infrastructure.storage.ImageStorageService;
+import com.example.withdog.subscription.application.SubscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class MedicationService {
     private final DogRepository dogRepository;
     private final OcrClient ocrClient;
     private final ImageStorageService imageStorageService;
+    private final SubscriptionService subscriptionService;
 
     //약 봉투 사진 업로드 -> 텍스트 파싱 -> 약 정보 저장
     @Transactional
@@ -39,6 +41,9 @@ public class MedicationService {
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.INVALID_IMAGE);
         }
+
+        //외부 AI 호출 전에 무료 횟수/구독 여부 확인 (한도 초과 시 이미지 저장·OCR 호출 없이 거절)
+        subscriptionService.consumeAiScan(userId);
 
         String imageUrl = imageStorageService.store(image, "medications");
         OcrResult ocrResult = ocrClient.extractMedicationInfo(imageBytes, image.getOriginalFilename());

@@ -64,7 +64,10 @@ public enum ErrorCode {
 
     //── Diet ──────────────────────────────────────────
     FOOD_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 사료/간식 기록입니다."),
-    FOOD_OCR_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "사료/간식 상품 인식에 실패했습니다.");
+    FOOD_OCR_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "사료/간식 상품 인식에 실패했습니다."),
+
+    //── Subscription ──────────────────────────────────────────
+    AI_SCAN_LIMIT_EXCEEDED(HttpStatus.PAYMENT_REQUIRED, "이번 달 무료 AI 스캔 횟수를 모두 사용했습니다. 구독 후 이용해주세요.");
 
     private final HttpStatus status;
     private final String message;
