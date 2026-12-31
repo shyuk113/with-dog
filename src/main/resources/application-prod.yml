@@ -66,6 +66,24 @@ file:
 subscription:
   free-monthly-scan-limit: ${FREE_MONTHLY_SCAN_LIMIT:5}
 
+# 인앱결제 검증. 값이 비어 있어도 서버는 뜨고, 해당 스토어의 구매 검증 요청만 503으로 실패한다
+iap:
+  # 구독으로 인정할 상품 ID 목록(쉼표 구분). 비워 두면 상품 ID를 제한하지 않는다
+  subscription-product-ids: ${IAP_SUBSCRIPTION_PRODUCT_IDS:}
+  google:
+    package-name: ${IAP_GOOGLE_PACKAGE_NAME:}
+    # Play Console에 연결된 서비스 계정 (JSON 키 파일의 client_email, private_key)
+    service-account-email: ${IAP_GOOGLE_SERVICE_ACCOUNT_EMAIL:}
+    private-key: ${IAP_GOOGLE_PRIVATE_KEY:}
+  apple:
+    bundle-id: ${IAP_APPLE_BUNDLE_ID:}
+    # App Store Connect > 사용자 및 액세스 > 통합 > 앱 내 구입 에서 발급한 키
+    issuer-id: ${IAP_APPLE_ISSUER_ID:}
+    key-id: ${IAP_APPLE_KEY_ID:}
+    private-key: ${IAP_APPLE_PRIVATE_KEY:}
+    # 샌드박스 결제도 인정할지 여부. 앱 심사는 운영 서버에 샌드박스 결제를 보내므로 심사 기간에는 true여야 한다
+    allow-sandbox: ${IAP_APPLE_ALLOW_SANDBOX:false}
+
 # 게시글 이벤트 전달 방식: direct(프로세스 내 즉시 반영) | kafka
 feed:
   event:

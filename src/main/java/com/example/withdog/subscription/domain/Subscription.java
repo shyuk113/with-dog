@@ -35,6 +35,17 @@ public class Subscription extends BaseEntity {
         return new Subscription(user, now.plusDays(days));
     }
 
+    public static Subscription startUntil(User user, LocalDateTime expiresAt) {
+        return new Subscription(user, expiresAt);
+    }
+
+    //스토어가 알려준 만료 시각까지 구독을 유지한다. 이미 더 긴 기간이 남아 있으면 줄이지 않는다
+    public void activateUntil(LocalDateTime expiresAt) {
+        if (expiresAt.isAfter(this.expiresAt)) {
+            this.expiresAt = expiresAt;
+        }
+    }
+
     //남은 기간이 있으면 그 뒤에 이어 붙이고, 이미 만료됐으면 지금부터 다시 시작한다
     public void extend(LocalDateTime now, int days) {
         LocalDateTime base = isActive(now) ? expiresAt : now;

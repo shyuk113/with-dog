@@ -25,6 +25,7 @@
 - 약 봉투 사진 → OCR로 약 이름·용량·병원 추출 후 저장 (다른 병원 방문 시 공유용)
 - 사료/간식 사진 → OCR로 제품명·칼로리 추출
 - OCR 스캔은 월 무료 횟수(기본 5회)까지 제공, 이후에는 구독 유저만 사용 가능 (한도 초과 시 `402 AI_SCAN_LIMIT_EXCEEDED`)
+- 구독은 인앱결제(구글 플레이/앱스토어) 구매 정보를 서버가 스토어에 직접 조회해 검증한 뒤 활성화
 - 체중 기반 하루 권장 칼로리(RER `70 × 체중^0.75`) 계산, 오늘 급여 기록과 배급량 조절 추천
 - 강아지 지병 관리
 
@@ -79,7 +80,7 @@ src/main/java/com/example/withdog/
 ├── weather/         # 기상청 날씨
 ├── medication/      # 약 봉투 OCR
 ├── diet/            # 사료/간식 OCR, 급여량
-├── subscription/    # 구독, 월별 AI 스캔(OCR) 무료 횟수
+├── subscription/    # 구독, 월별 AI 스캔(OCR) 무료 횟수, 인앱결제 검증
 ├── post/            # 게시글, 좋아요
 ├── comment/         # 댓글, 대댓글
 ├── notification/    # 알림
@@ -105,6 +106,7 @@ src/main/java/com/example/withdog/
 | `OcrClient`, `FoodOcrClient` | AI 서버 `/ocr/*` | `MockOcrClient`, `MockFoodOcrClient` |
 | `RouteClient` | Tmap 보행자 경로 | `MockRouteClient` |
 | `RegionClient` | 카카오 `coord2regioncode` | `MockRegionClient` |
+| `PurchaseVerifier` | Google Play Developer API, App Store Server API | `MockPurchaseVerifier` |
 | `WeatherClient` | 기상청 단기예보 | — (실패 시 `unknown` 반환) |
 
 모든 `WebClient`에는 커넥션 풀 상한과 응답 타임아웃을 둡니다. 외부 API가 느려져도 Tomcat 스레드가 무한정 쌓이지 않습니다.
@@ -225,6 +227,12 @@ cd frontend && npm install && npm run dev
 | `KAKAO_REST_API_KEY` | 카카오 REST API 키 (좌표 → 행정구역) | |
 | `FILE_UPLOAD_DIR` | 업로드 파일 저장 경로 (기본 `/app/uploads`) | |
 | `FREE_MONTHLY_SCAN_LIMIT` | 무료 유저의 월 AI 스캔(OCR) 횟수 (기본 `5`) | |
+| `IAP_SUBSCRIPTION_PRODUCT_IDS` | 구독으로 인정할 인앱 상품 ID (쉼표 구분, 비우면 제한 없음) | |
+| `IAP_GOOGLE_PACKAGE_NAME` | 안드로이드 앱 패키지명 | |
+| `IAP_GOOGLE_SERVICE_ACCOUNT_EMAIL`, `IAP_GOOGLE_PRIVATE_KEY` | Play Console에 연결된 서비스 계정 (JSON 키의 `client_email`, `private_key`) | |
+| `IAP_APPLE_BUNDLE_ID` | iOS 앱 번들 ID | |
+| `IAP_APPLE_ISSUER_ID`, `IAP_APPLE_KEY_ID`, `IAP_APPLE_PRIVATE_KEY` | App Store Connect 인앱결제 키 (`.p8` 내용) | |
+| `IAP_APPLE_ALLOW_SANDBOX` | 샌드박스 결제 인정 여부 (기본 `false`, 앱 심사 기간에는 `true`) | |
 
 <br>
 
@@ -267,6 +275,7 @@ cd frontend && npm install && npm run dev
 | | POST | `/api/dogs/{dogId}/diet/logs` | 급여 기록 |
 | | GET | `/api/dogs/{dogId}/diet/summary/today` | 오늘 급여 요약 + 조절 추천 |
 | Subscription | GET | `/api/subscription` | 내 구독 상태 + 이번 달 AI 스캔 잔여 횟수 |
+| | POST | `/api/subscription/purchases` | 인앱결제 검증 후 구독 활성화 (결제 직후·자동 갱신 후·구매 복원 시) |
 | | POST | `/api/admin/users/{userId}/subscription` | 구독 기간 부여/연장 (관리자 전용) |
 | Post | POST | `/api/posts` | 게시글 작성 (산책 코스 첨부 선택) |
 | | GET | `/api/posts`, `/api/posts/{id}` | 검색 / 상세 |
