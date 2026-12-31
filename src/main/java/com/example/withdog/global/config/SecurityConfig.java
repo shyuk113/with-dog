@@ -37,6 +37,7 @@ public class SecurityConfig {
                         "/api/auth/signup",
                         "/api/auth/login",
                         "/api/auth/refresh",
+                        "/api/webhooks/iap/**", // 스토어 서버가 호출하는 알림 - 로그인 토큰 대신 URL의 비밀 토큰으로 확인
                         "/uploads/**", // 업로드된 이미지 - <img> 태그는 Authorization 헤더를 못 실어보내므로 공개
                         "/images/**").permitAll()  // 기본 프로필 이미지 등 정적 리소스
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

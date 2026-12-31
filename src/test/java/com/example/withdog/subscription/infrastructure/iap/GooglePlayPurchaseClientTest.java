@@ -73,6 +73,28 @@ class GooglePlayPurchaseClientTest {
     }
 
     @Test
+    void 현재_상태_조회에서는_이용_권한이_없는_구독도_거절하지_않고_상태로_돌려준다() {
+        StorePurchaseStatus active = GooglePlayPurchaseClient.toStatus(
+                response("SUBSCRIPTION_STATE_ACTIVE", "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", PRODUCT_ID, EXPIRY)).orElseThrow();
+        StorePurchaseStatus expired = GooglePlayPurchaseClient.toStatus(
+                response("SUBSCRIPTION_STATE_EXPIRED", "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", PRODUCT_ID, EXPIRY)).orElseThrow();
+        StorePurchaseStatus onHold = GooglePlayPurchaseClient.toStatus(
+                response("SUBSCRIPTION_STATE_ON_HOLD", "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", PRODUCT_ID, EXPIRY)).orElseThrow();
+
+        assertThat(active.entitled()).isTrue();
+        assertThat(active.productId()).isEqualTo(PRODUCT_ID);
+        assertThat(active.expiresAt()).isEqualTo(Instant.parse(EXPIRY));
+        assertThat(expired.entitled()).isFalse();
+        assertThat(onHold.entitled()).isFalse();
+    }
+
+    @Test
+    void 현재_상태_조회에서_상품_정보가_없으면_empty() {
+        assertThat(GooglePlayPurchaseClient.toStatus(new GoogleSubscriptionResponse("SUBSCRIPTION_STATE_ACTIVE", null, null))).isEmpty();
+        assertThat(GooglePlayPurchaseClient.toStatus(new GoogleSubscriptionResponse("SUBSCRIPTION_STATE_ACTIVE", null, List.of()))).isEmpty();
+    }
+
+    @Test
     void 서비스_계정_개인키로_서명한_토큰_교환용_JWT를_만든다() throws Exception {
         KeyPair keyPair = KeyPairGenerator.getInstance("RSA").generateKeyPair();
         //환경변수에 한 줄로 넣은 형태(줄바꿈이 \n 문자열)로 PEM을 만든다

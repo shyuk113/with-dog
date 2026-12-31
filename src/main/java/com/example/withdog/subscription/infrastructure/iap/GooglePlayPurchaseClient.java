@@ -14,6 +14,8 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.Optional;
 import java.util.Set;
 
 //Google Play Developer API(Android Publisher v3)로 구독 구매를 검증한다
@@ -48,22 +50,32 @@ public class GooglePlayPurchaseClient {
     }
 
     public VerifiedPurchase verify(String productId, String purchaseToken) {
+        GoogleSubscriptionResponse response = fetch(purchaseToken)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PURCHASE_VERIFICATION_FAILED));
+        return toVerifiedPurchase(response, productId, purchaseToken);
+    }
+
+    //알림을 받은 뒤 구독의 현재 상태를 다시 조회한다. 구글이 모르는 토큰이면 empty
+    public Optional<StorePurchaseStatus> fetchStatus(String purchaseToken) {
+        return fetch(purchaseToken).flatMap(GooglePlayPurchaseClient::toStatus);
+    }
+
+    private Optional<GoogleSubscriptionResponse> fetch(String purchaseToken) {
         //토큰 발급 실패(서비스 계정 설정 오류 등)가 "유효하지 않은 구매"로 잘못 분류되지 않도록 구매 조회와 분리한다
         String accessToken = issueAccessToken();
 
-        GoogleSubscriptionResponse response;
         try {
-            response = iapWebClient.get()
+            return Optional.ofNullable(iapWebClient.get()
                     .uri(baseUrl + "/androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}",
                             packageName, purchaseToken)
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .retrieve()
                     .bodyToMono(GoogleSubscriptionResponse.class)
                     .timeout(Duration.ofSeconds(5))
-                    .block();
+                    .block());
         } catch (WebClientResponseException e) {
             if (INVALID_PURCHASE_STATUSES.contains(e.getStatusCode().value())) {
-                throw new BusinessException(ErrorCode.PURCHASE_VERIFICATION_FAILED);
+                return Optional.empty();
             }
             //401/403은 서비스 계정 권한 문제, 5xx는 구글 장애 -> 유저 잘못이 아니므로 서버 오류로 처리
             log.error("구글 플레이 구매 조회 실패: status={}", e.getStatusCode().value(), e);
@@ -72,7 +84,6 @@ public class GooglePlayPurchaseClient {
             log.error("구글 플레이 구매 조회 실패: {}", e.getMessage(), e);
             throw new BusinessException(ErrorCode.STORE_SERVER_ERROR);
         }
-        return toVerifiedPurchase(response, productId, purchaseToken);
     }
 
     //구매 확인. 실패해도 구독 지급은 이미 끝났으므로 예외를 던지지 않고 기록만 한다 (다음 검증 요청 때 다시 시도된다)
@@ -114,6 +125,20 @@ public class GooglePlayPurchaseClient {
                 Instant.parse(lineItem.expiryTime()),
                 ACKNOWLEDGEMENT_PENDING.equals(response.acknowledgementState())
         );
+    }
+
+    //구독에 상품이 여러 개 묶여 있으면 만료가 가장 늦은 상품을 기준으로 본다
+    static Optional<StorePurchaseStatus> toStatus(GoogleSubscriptionResponse response) {
+        if (response.lineItems() == null) {
+            return Optional.empty();
+        }
+        return response.lineItems().stream()
+                .filter(item -> item.productId() != null && item.expiryTime() != null)
+                .max(Comparator.comparing(item -> Instant.parse(item.expiryTime())))
+                .map(item -> new StorePurchaseStatus(
+                        item.productId(),
+                        Instant.parse(item.expiryTime()),
+                        ENTITLED_STATES.contains(response.subscriptionState())));
     }
 
     private String issueAccessToken() {

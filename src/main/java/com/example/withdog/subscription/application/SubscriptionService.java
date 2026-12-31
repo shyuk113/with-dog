@@ -10,6 +10,7 @@ import com.example.withdog.subscription.domain.PurchaseRepository;
 import com.example.withdog.subscription.domain.Store;
 import com.example.withdog.subscription.domain.Subscription;
 import com.example.withdog.subscription.domain.SubscriptionRepository;
+import com.example.withdog.subscription.infrastructure.iap.StorePurchaseStatus;
 import com.example.withdog.subscription.infrastructure.iap.VerifiedPurchase;
 import com.example.withdog.user.domain.User;
 import com.example.withdog.user.domain.UserRepository;
@@ -23,6 +24,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.Optional;
 
@@ -123,12 +125,51 @@ public class SubscriptionService {
                         () -> purchaseRepository.save(Purchase.record(user, store, transactionKey, verified.productId(), expiresAt))
                 );
 
-        subscriptionRepository.findByUserId(userId)
-                .ifPresentOrElse(
-                        subscription -> subscription.activateUntil(expiresAt),
-                        () -> subscriptionRepository.save(Subscription.startUntil(user, expiresAt))
-                );
+        refreshSubscription(user);
         return getStatus(userId);
+    }
+
+    //우리가 검증해서 저장해 둔 구매인지 확인 (스토어 알림을 받았을 때, 모르는 구매로 스토어를 호출하지 않기 위해 사용)
+    @Transactional(readOnly = true)
+    public boolean hasPurchase(Store store, String transactionId) {
+        return purchaseRepository.findByStoreAndTransactionKey(store, sha256(transactionId)).isPresent();
+    }
+
+    //스토어 알림을 받은 뒤 스토어에서 다시 조회한 최신 상태를 구매와 구독에 반영한다
+    //자동 갱신이면 만료 시각이 늘어나고, 환불/해지/결제 실패면 이용 권한이 사라진 것으로 처리한다
+    @Transactional
+    public void syncPurchase(Store store, String transactionId, StorePurchaseStatus status) {
+        Purchase purchase = purchaseRepository.findByStoreAndTransactionKey(store, sha256(transactionId)).orElse(null);
+        if (purchase == null) {
+            return;
+        }
+        User user = userRepository.findByIdForUpdate(purchase.getUser().getId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiresAt = LocalDateTime.ofInstant(status.expiresAt(), ZoneId.systemDefault());
+        //스토어가 이용 권한이 없다고 했는데 만료 시각이 아직 미래라면(환불 등) 지금 만료된 것으로 본다
+        if (!status.entitled() && expiresAt.isAfter(now)) {
+            expiresAt = now;
+        }
+        purchase.renew(status.productId(), expiresAt);
+        refreshSubscription(user);
+    }
+
+    //유저의 구매들 중 가장 늦은 만료 시각으로 구독 만료 시각을 다시 계산한다
+    private void refreshSubscription(User user) {
+        LocalDateTime latestPurchaseExpiresAt = purchaseRepository.findAllByUserId(user.getId()).stream()
+                .map(Purchase::getExpiresAt)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+        if (latestPurchaseExpiresAt == null) {
+            return;
+        }
+        subscriptionRepository.findByUserId(user.getId())
+                .ifPresentOrElse(
+                        subscription -> subscription.applyPurchaseExpiry(latestPurchaseExpiresAt),
+                        () -> subscriptionRepository.save(Subscription.startUntil(user, latestPurchaseExpiresAt))
+                );
     }
 
     private String sha256(String value) {

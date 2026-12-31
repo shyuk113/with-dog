@@ -16,6 +16,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -91,6 +92,56 @@ class AppStorePurchaseClientTest {
 
         assertThat(purchase.transactionId()).isEqualTo("2000000900000001");
         assertThat(purchase.expiresAt()).isEqualTo(Instant.ofEpochMilli(EXPIRES_MS));
+    }
+
+    private AppStorePurchaseClient client() {
+        return new AppStorePurchaseClient(WebClient.create(), JsonMapper.builder().build(),
+                "https://prod.invalid", "https://sandbox.invalid", false, BUNDLE_ID, "issuer", "key", "");
+    }
+
+    private static String jws(String payloadJson) {
+        return "eyJhbGciOiJFUzI1NiJ9."
+                + Base64.getUrlEncoder().withoutPadding().encodeToString(payloadJson.getBytes(StandardCharsets.UTF_8))
+                + ".signature";
+    }
+
+    //Get All Subscription Statuses 응답
+    private static Map<String, Object> statusResponse(int status, String transactionJson) {
+        return Map.of("data", List.of(Map.of("lastTransactions", List.of(
+                Map.of("originalTransactionId", "other", "status", 1, "signedTransactionInfo", jws("{}")),
+                Map.of("originalTransactionId", "2000000900000001", "status", status, "signedTransactionInfo", jws(transactionJson))))));
+    }
+
+    private static String transactionJson(String extra) {
+        return "{\"bundleId\":\"" + BUNDLE_ID + "\",\"productId\":\"" + PRODUCT_ID + "\","
+                + "\"originalTransactionId\":\"2000000900000001\",\"expiresDate\":" + EXPIRES_MS + extra + "}";
+    }
+
+    @Test
+    void 구독_상태_조회_응답에서_해당_구매의_최신_상태를_읽는다() {
+        StorePurchaseStatus status = client().toStatus(statusResponse(1, transactionJson("")), "2000000900000001").orElseThrow();
+
+        assertThat(status.entitled()).isTrue();
+        assertThat(status.productId()).isEqualTo(PRODUCT_ID);
+        assertThat(status.expiresAt()).isEqualTo(Instant.ofEpochMilli(EXPIRES_MS));
+    }
+
+    @Test
+    void 만료_결제재시도_환불_상태는_이용_권한이_없다() {
+        for (int status : List.of(2, 3, 5)) {
+            assertThat(client().toStatus(statusResponse(status, transactionJson("")), "2000000900000001").orElseThrow().entitled()).isFalse();
+        }
+        //상태 코드는 활성이어도 환불 시각이 있으면 권한 없음
+        assertThat(client().toStatus(statusResponse(1, transactionJson(",\"revocationDate\":1790000000000")), "2000000900000001")
+                .orElseThrow().entitled()).isFalse();
+        //유예 기간은 권한 있음
+        assertThat(client().toStatus(statusResponse(4, transactionJson("")), "2000000900000001").orElseThrow().entitled()).isTrue();
+    }
+
+    @Test
+    void 구독_상태_조회_응답에_해당_구매가_없으면_empty() {
+        assertThat(client().toStatus(statusResponse(1, transactionJson("")), "unknown")).isEmpty();
+        assertThat(client().toStatus(Map.of(), "2000000900000001")).isEmpty();
     }
 
     @Test

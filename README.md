@@ -26,6 +26,7 @@
 - 사료/간식 사진 → OCR로 제품명·칼로리 추출
 - OCR 스캔은 월 무료 횟수(기본 5회)까지 제공, 이후에는 구독 유저만 사용 가능 (한도 초과 시 `402 AI_SCAN_LIMIT_EXCEEDED`)
 - 구독은 인앱결제(구글 플레이/앱스토어) 구매 정보를 서버가 스토어에 직접 조회해 검증한 뒤 활성화
+- 스토어 알림(구글 RTDN, 애플 Server Notifications V2)을 받아 자동 갱신·환불을 구독 만료일에 반영
 - 체중 기반 하루 권장 칼로리(RER `70 × 체중^0.75`) 계산, 오늘 급여 기록과 배급량 조절 추천
 - 강아지 지병 관리
 
@@ -228,6 +229,7 @@ cd frontend && npm install && npm run dev
 | `FILE_UPLOAD_DIR` | 업로드 파일 저장 경로 (기본 `/app/uploads`) | |
 | `FREE_MONTHLY_SCAN_LIMIT` | 무료 유저의 월 AI 스캔(OCR) 횟수 (기본 `5`) | |
 | `IAP_SUBSCRIPTION_PRODUCT_IDS` | 구독으로 인정할 인앱 상품 ID (쉼표 구분, 비우면 제한 없음) | |
+| `IAP_WEBHOOK_SECRET` | 스토어 알림 웹훅 URL의 `token` 값 (비우면 웹훅을 받지 않음) | |
 | `IAP_GOOGLE_PACKAGE_NAME` | 안드로이드 앱 패키지명 | |
 | `IAP_GOOGLE_SERVICE_ACCOUNT_EMAIL`, `IAP_GOOGLE_PRIVATE_KEY` | Play Console에 연결된 서비스 계정 (JSON 키의 `client_email`, `private_key`) | |
 | `IAP_APPLE_BUNDLE_ID` | iOS 앱 번들 ID | |
@@ -238,7 +240,7 @@ cd frontend && npm install && npm run dev
 
 ## API
 
-`/api/auth/signup`, `/api/auth/login`, `/api/auth/refresh`를 제외한 모든 API는 `Authorization: Bearer {accessToken}` 헤더가 필요합니다.
+`/api/auth/signup`, `/api/auth/login`, `/api/auth/refresh`를 제외한 모든 API는 `Authorization: Bearer {accessToken}` 헤더가 필요합니다. (스토어 서버가 호출하는 `/api/webhooks/iap/**`는 헤더 대신 URL의 `token` 파라미터로 확인합니다.)
 
 <details>
 <summary><b>전체 엔드포인트 보기</b></summary>
@@ -276,6 +278,7 @@ cd frontend && npm install && npm run dev
 | | GET | `/api/dogs/{dogId}/diet/summary/today` | 오늘 급여 요약 + 조절 추천 |
 | Subscription | GET | `/api/subscription` | 내 구독 상태 + 이번 달 AI 스캔 잔여 횟수 |
 | | POST | `/api/subscription/purchases` | 인앱결제 검증 후 구독 활성화 (결제 직후·자동 갱신 후·구매 복원 시) |
+| | POST | `/api/webhooks/iap/google?token=`, `/api/webhooks/iap/apple?token=` | 스토어 구독 변경 알림 수신 (자동 갱신·환불 반영, 스토어 서버가 호출) |
 | | POST | `/api/admin/users/{userId}/subscription` | 구독 기간 부여/연장 (관리자 전용) |
 | Post | POST | `/api/posts` | 게시글 작성 (산책 코스 첨부 선택) |
 | | GET | `/api/posts`, `/api/posts/{id}` | 검색 / 상세 |

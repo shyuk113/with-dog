@@ -70,6 +70,9 @@ subscription:
 iap:
   # 구독으로 인정할 상품 ID 목록(쉼표 구분). 비워 두면 상품 ID를 제한하지 않는다
   subscription-product-ids: ${IAP_SUBSCRIPTION_PRODUCT_IDS:}
+  # 스토어 알림 웹훅 URL에 붙이는 비밀 토큰 (/api/webhooks/iap/google?token=..., /api/webhooks/iap/apple?token=...)
+  # 길고 무작위인 값을 쓰고, 비워 두면 웹훅을 받지 않는다(403)
+  webhook-secret: ${IAP_WEBHOOK_SECRET:}
   google:
     package-name: ${IAP_GOOGLE_PACKAGE_NAME:}
     # Play Console에 연결된 서비스 계정 (JSON 키 파일의 client_email, private_key)
