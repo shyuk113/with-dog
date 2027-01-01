@@ -85,6 +85,7 @@ src/main/java/com/example/withdog/
 ├── weather/         # 기상청 날씨
 ├── medication/      # 약 봉투 OCR
 ├── diet/            # 사료/간식 OCR, 급여량
+├── schedule/        # 미용·병원·예방접종 일정
 ├── subscription/    # 구독, 월별 AI 스캔(OCR) 무료 횟수, 인앱결제 검증
 ├── post/            # 게시글, 좋아요
 ├── comment/         # 댓글, 대댓글
@@ -280,6 +281,12 @@ cd frontend && npm install && npm run dev
 | | GET | `/api/dogs/{dogId}/diet/foods` | 사료/간식 목록 |
 | | POST | `/api/dogs/{dogId}/diet/logs` | 급여 기록 |
 | | GET | `/api/dogs/{dogId}/diet/summary/today` | 오늘 급여 요약 + 조절 추천 |
+| Schedule | POST | `/api/schedules` | 일정 등록 (미용·병원·예방접종) |
+| | GET | `/api/schedules?from=&to=` | 기간별 일정 조회 (`dogId`, `type` 필터 선택) |
+| | GET | `/api/schedules/upcoming?limit=5` | 다가오는 일정 |
+| | GET | `/api/schedules/{id}` | 상세 |
+| | PUT, DELETE | `/api/schedules/{id}` | 수정 / 삭제 |
+| | PATCH | `/api/schedules/{id}/status` | 다녀옴 / 취소 처리 |
 | Subscription | GET | `/api/subscription` | 내 구독 상태 + 이번 달 AI 스캔 잔여 횟수 |
 | | POST | `/api/subscription/purchases` | 인앱결제 검증 후 구독 활성화 (결제 직후·자동 갱신 후·구매 복원 시) |
 | | POST | `/api/webhooks/iap/google?token=`, `/api/webhooks/iap/apple?token=` | 스토어 구독 변경 알림 수신 (자동 갱신·환불 반영, 스토어 서버가 호출) |
